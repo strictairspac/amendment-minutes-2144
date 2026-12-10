@@ -1,0 +1,9 @@
+{
+  "command": "issue_amendment",
+  "expected_generation": 1,
+  "payload": {
+    "citation": "MN-R1@1#1",
+    "recorded_by": "MIN-284",
+    "answer": "Renewal contributions move to May."
+  }
+}
