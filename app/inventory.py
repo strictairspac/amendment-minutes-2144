@@ -65,6 +65,12 @@ def rows_at_head(db):
         "SELECT id,sequence,body FROM documents WHERE withdrawn=0 ORDER BY id")]
 
 
+def all_documents(db):
+    """Every stored document, including tombstones, in stable order."""
+    return [(row["id"], row["sequence"], load(row["body"]), bool(row["withdrawn"])) for row in db.execute(
+        "SELECT id,sequence,body,withdrawn FROM documents ORDER BY id")]
+
+
 def change_number(db):
     return db.execute("SELECT COALESCE(MAX(change_no), 0) FROM changes").fetchone()[0]
 

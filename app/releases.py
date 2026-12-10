@@ -1,5 +1,6 @@
 from app.errors import Conflict, Missing
-from app.inventory import change_number, rows_at_head, snapshot_digest
+from app.domain.evidence import note_identity, withdrawn_documents
+from app.inventory import all_documents, change_number, rows_at_head, snapshot_digest
 from app.jsoncodec import dump, integer, load
 from app.policies import get
 from app.postings import build
@@ -53,6 +54,13 @@ def publish(db, revision, expected, actor, reason="publish", target=None):
         current_by_id = {key: (seq, body) for key, seq, body in rows_at_head(db)}
         # A new value, ACL or withdrawal supersedes the historical value even during rollback.
         records = [(key, *current_by_id[key]) for key, _, _ in template if key in current_by_id]
+        # A logical note withdrawn after the target release must not return just because an
+        # older edition of it still sits in the draft. Drop every edition of that note.
+        stored = {key: (body, tombstone) for key, _, body, tombstone in all_documents(db)}
+        superseded = withdrawn_documents([stored[key] for key in stored])
+        if superseded:
+            records = [(key, sequence, body) for key, sequence, body in records
+                       if note_identity(body) not in superseded]
     signature = snapshot_digest(records)
     high_water = change_number(db)
     if previous and reason == "publish" and all(
